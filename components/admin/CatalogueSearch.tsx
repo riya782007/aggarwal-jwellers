@@ -28,10 +28,12 @@ function stockBadge(qty: number) {
 export function CatalogueSearch({
   initialQ = "",
   category = "all",
+  subcategory = "all",
   status = "all",
 }: {
   initialQ?: string;
   category?: string;
+  subcategory?: string;
   status?: string;
 }) {
   const router = useRouter();
@@ -104,6 +106,7 @@ export function CatalogueSearch({
     const params = new URLSearchParams();
     if (q.trim()) params.set("q", q.trim());
     if (category && category !== "all") params.set("category", category);
+    if (category && category !== "all" && subcategory && subcategory !== "all") params.set("subcategory", subcategory);
     if (status && status !== "all") params.set("status", status);
     const qs = params.toString();
     router.push(`/admin/catalogue${qs ? `?${qs}` : ""}`);

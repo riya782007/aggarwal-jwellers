@@ -1,7 +1,7 @@
 import { Icon } from "@/components/ui/Icon";
 export const dynamic = "force-dynamic";
 import Link from "next/link";
-import { getProductsPage, getPricingFormula, getCategories } from "@/lib/supabase/queries";
+import { getProductsPage, getPricingFormula, getCategories, getSubcategories } from "@/lib/supabase/queries";
 import { liveOffer } from "@/lib/offers";
 import { formatPaise, resolvePrices, overridesOf } from "@/lib/pricing";
 import { geminiConfigured } from "@/lib/ai/gemini";
@@ -12,22 +12,26 @@ import { Pager } from "@/components/admin/Pager";
 import { getSession, can } from "@/lib/auth";
 import { CatalogueRow } from "@/components/admin/CatalogueRow";
 import { CatalogueSearch } from "@/components/admin/CatalogueSearch";
+import { CategoryPicker } from "@/components/admin/CategoryPicker";
 
 export const metadata = { title: "Owner Console · Catalogue" };
 const PAGE_SIZE = 25;
 
-export default async function AdminCatalogue({ searchParams }: { searchParams: { page?: string; q?: string; category?: string; status?: string; sort?: string } }) {
+export default async function AdminCatalogue({ searchParams }: { searchParams: { page?: string; q?: string; category?: string; subcategory?: string; status?: string; sort?: string } }) {
   const page = parseInt(searchParams.page ?? "1", 10) || 1;
   const q = searchParams.q ?? "";
   const category = searchParams.category ?? "all";
+  // A sub-category only counts together with its category (a stale one is ignored by the query).
+  const subcategory = category !== "all" ? (searchParams.subcategory ?? "all") : "all";
   const status = searchParams.status ?? "all";
   // Newest first by default — staff who have just saved a product expect to see it at the top, not
   // buried on page 40 of an alphabetical list. "SKU A–Z" is still one click away.
   const sort: "new" | "sku" = searchParams.sort === "sku" ? "sku" : "new";
-  const [{ rows, total }, formula, categories] = await Promise.all([
-    getProductsPage({ page, pageSize: PAGE_SIZE, q, category, status, sort }),
+  const [{ rows, total }, formula, categories, allSubs] = await Promise.all([
+    getProductsPage({ page, pageSize: PAGE_SIZE, q, category, subcategory, status, sort }),
     getPricingFormula(),
     getCategories(),
+    getSubcategories().catch(() => []),
   ]);
   const ai = aiProvidersStatus();
   const imageReady = geminiConfigured();
@@ -72,11 +76,10 @@ export default async function AdminCatalogue({ searchParams }: { searchParams: {
       </div>
 
       <form action="/admin/catalogue" method="get" className="flex flex-wrap gap-2 mb-4 items-stretch">
-        <CatalogueSearch initialQ={q} category={category} status={status} />
-        <select name="category" defaultValue={category} className={sel}>
-          <option value="all">All categories</option>
-          {categories.map((c) => <option key={c.id} value={c.slug}>{c.name}</option>)}
-        </select>
+        <CatalogueSearch initialQ={q} category={category} subcategory={subcategory} status={status} />
+        <CategoryPicker
+          cats={categories.map((c) => ({ slug: c.slug, name: c.name, subs: allSubs.filter((x) => x.category_id === c.id).map((x) => ({ slug: x.slug, name: x.name })) }))}
+          category={category} subcategory={subcategory} className={sel} />
         <select name="status" defaultValue={status} className={sel}>
           <option value="all">All statuses</option><option value="published">Published</option><option value="draft">Draft</option><option value="flagged">Flagged</option>
         </select>
@@ -128,7 +131,7 @@ export default async function AdminCatalogue({ searchParams }: { searchParams: {
           </tbody>
         </table>
       </div>
-      <Pager basePath="/admin/catalogue" params={{ q, category, status, sort }} page={page} pageSize={PAGE_SIZE} total={total} />
+      <Pager basePath="/admin/catalogue" params={{ q, category, subcategory, status, sort }} page={page} pageSize={PAGE_SIZE} total={total} />
     </main>
   );
 }
