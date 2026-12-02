@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { getOrder } from "@/lib/supabase/queries";
 import { formatPaise } from "@/lib/pricing";
 import { PrintButton } from "@/components/admin/PrintButton";
+import { ShareDocButton } from "@/components/admin/ShareDocButton";
 import { BUSINESS, HSN_JEWELLERY, GST_RATE, gstSplit, gstSplitExclusive, stateCodeFromGstin, stateNameFromCode, bankHasDetails, amountInWords, orderDuePaise, orderGrandPaise } from "@/lib/business";
 import { getSession, can } from "@/lib/auth";
 import { recordPaymentAction, recordRefundAction, setDocTypeAction, saveOrderNoteAction, setBillTypeAction, setGstModeAction } from "@/app/actions/payments";
@@ -130,7 +131,11 @@ export default async function Invoice({ params, searchParams }: { params: { id: 
         {searchParams?.save === "warning" && <div className="mb-4 rounded-xl border border-gold/40 bg-gold/10 px-4 py-3 text-sm text-gold-dark no-print">The sale was saved with an administrative warning. Review the invoice details before filing it.</div>}
         <div className="flex items-center justify-between mb-4 no-print">
           <Link href="/admin/billing" className="text-sm text-emerald nav-link"><Icon g="←" className="inline-block align-middle w-[1em] h-[1em]" />New sale</Link>
-          <PrintButton />
+          <div className="flex items-center gap-2">
+            {/* Share the Final Estimate as a PDF straight to WhatsApp (owner request, Dec 2026). */}
+            {isCash && <ShareDocButton targetId="invoice" title={`Final Estimate ${invNo}`} text={`Final Estimate ${invNo}`} phone={order.customer_phone} />}
+            <PrintButton />
+          </div>
         </div>
 
         <div className={`print-area bg-white rounded-2xl shadow-card ${densePrint ? "p-3 sm:p-4 text-[11px] invoice-dense" : "p-5 sm:p-8 text-[13px]"}`} id="invoice">

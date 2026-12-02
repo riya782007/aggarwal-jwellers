@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { getEstimate, getProductsLite } from "@/lib/supabase/queries";
 import { formatPaise } from "@/lib/pricing";
 import { PrintButton } from "@/components/admin/PrintButton";
+import { ShareDocButton } from "@/components/admin/ShareDocButton";
 import { amountInWords } from "@/lib/business";
 import { requirePerm } from "@/lib/auth";
 import { updateEstimateCustomerAction, updateEstimateLineAction, updateEstimateLinePriceAction, removeEstimateLineAction, addEstimateLineAction } from "@/app/actions/billing";
@@ -37,6 +38,7 @@ export default async function EstimatePrint({ params }: { params: { id: string }
           <Link href="/admin/estimates" className="text-sm text-emerald nav-link"><Icon g="←" className="inline-block align-middle w-[1em] h-[1em]" />Estimates</Link>
           <div className="flex items-center gap-2">
             {canEdit && <a href="#edit-estimate" className="px-4 py-2 rounded-full bg-emerald-mist text-emerald-dark text-sm font-medium hover:bg-emerald/20"><Icon g="✏️" className="inline-block align-middle w-[1em] h-[1em]" />Edit items & prices</a>}
+            <ShareDocButton targetId="estimate" title={`Estimate ${ref}`} text={`Estimate ${ref}`} phone={estimate.customer_phone} />
             <PrintButton />
           </div>
         </div>
