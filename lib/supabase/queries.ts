@@ -149,7 +149,7 @@ export async function getStyles(opts: { categoryId?: string } = {}): Promise<{ i
  * The default is now NEWEST FIRST, which is what anyone who has just saved a product expects to see.
  * Pass sort: "sku" for the old alphabetical order.
  */
-export async function getProductsPage(opts: { page?: number; pageSize?: number; q?: string; category?: string; status?: string; sort?: "new" | "sku" }) {
+export async function getProductsPage(opts: { page?: number; pageSize?: number; q?: string; category?: string; subcategory?: string; status?: string; sort?: "new" | "sku" }) {
   const sb = supabaseServer();
   const pageSize = opts.pageSize ?? 25;
   const page = Math.max(1, opts.page ?? 1);
@@ -157,7 +157,22 @@ export async function getProductsPage(opts: { page?: number; pageSize?: number; 
   if (opts.q?.trim()) { const s = escLike(opts.q); if (s) query = query.or(`name.ilike.%${s}%,sku.ilike.%${s}%`); }
   if (opts.category && opts.category !== "all") {
     const { data: cat } = await sb.from("categories").select("id").eq("slug", opts.category).maybeSingle();
-    if (cat) query = query.eq("category_id", (cat as any).id);
+    if (cat) {
+      query = query.eq("category_id", (cat as any).id);
+      // Sub-category filter (owner request, Dec 2026). A product belongs to a sub-category through its
+      // own subcategory_id OR the product_subcategory_map links — the same rule the shop uses.
+      if (opts.subcategory && opts.subcategory !== "all") {
+        const { data: sub } = await sb.from("subcategories").select("id").eq("slug", opts.subcategory).eq("category_id", (cat as any).id).maybeSingle();
+        if (sub) {
+          const subId = (sub as any).id as string;
+          const { data: maps } = await sb.from("product_subcategory_map").select("product_id").eq("subcategory_id", subId);
+          const linked = [...new Set(((maps as any[]) ?? []).map((m) => m.product_id).filter(Boolean))];
+          query = linked.length
+            ? query.or(`subcategory_id.eq.${subId},id.in.(${linked.join(",")})`)
+            : query.eq("subcategory_id", subId);
+        }
+      }
+    }
   }
   if (opts.status && opts.status !== "all") query = query.eq("status", opts.status);
   const fromIdx = (page - 1) * pageSize;

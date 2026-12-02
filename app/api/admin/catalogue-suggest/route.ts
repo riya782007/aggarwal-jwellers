@@ -25,7 +25,7 @@ export async function GET(req: Request) {
   const like = `%${bare}%`;
 
   const PRODUCT_COLS = "id,sku,name,qty,status, thumbnail_path, category:categories(name,slug)";
-  const VARIANT_COLS = "sku,color,qty,product_id, product:products(id,sku,name,qty,status,thumbnail_path, category:categories(name,slug))";
+  const VARIANT_COLS = "sku,color,qty,product_id,image_paths, product:products(id,sku,name,qty,status,thumbnail_path, category:categories(name,slug))";
 
   // Sept 2026 — the search "couldn't find" products that plainly existed.
   //
@@ -100,12 +100,18 @@ export async function GET(req: Request) {
       status: p.status ?? "draft",
       category: p.category?.name ?? "",
       categorySlug: p.category?.slug ?? "all",
-      image: typeof p.thumbnail_path === "string" && p.thumbnail_path.startsWith("http") ? p.thumbnail_path : null,
+      // This colour's own photo first, then the product's cover.
+      image: firstHttp(v.image_paths) ?? (typeof p.thumbnail_path === "string" && p.thumbnail_path.startsWith("http") ? p.thumbnail_path : null),
       variantSku: v.sku,
       color: v.color ?? null,
       href: `/admin/catalogue?q=${encodeURIComponent(v.sku)}`,
     });
   }
+
+  // Owner request (Dec 2026): a suggestion with no photo forced trial-and-error when only part of the
+  // SKU was remembered. Many products have no cover (thumbnail_path) but DO have gallery or per-colour
+  // photos — the same fallback the Catalogue list already uses: gallery photo → any colour's photo.
+  await fillMissingImages(sb, hits);
 
   const qLower = q.toLowerCase();
   hits.sort((a, b) => {
@@ -118,4 +124,30 @@ export async function GET(req: Request) {
   });
 
   return NextResponse.json({ hits: hits.slice(0, 14) }, { headers: { "Cache-Control": "no-store" } });
+}
+
+function firstHttp(paths: unknown): string | null {
+  if (!Array.isArray(paths)) return null;
+  const hit = paths.find((x) => typeof x === "string" && x.startsWith("http"));
+  return (hit as string) ?? null;
+}
+
+/** Give photo-less hits the product's first gallery photo, else any of its colours' photos. */
+async function fillMissingImages(sb: ReturnType<typeof supabaseServer>, hits: { id: string; image: string | null }[]) {
+  const ids = [...new Set(hits.filter((h) => !h.image).map((h) => h.id))];
+  if (!ids.length) return;
+  const [{ data: imgs }, { data: vrows }] = await Promise.all([
+    sb.from("product_images").select("product_id,path,sort").in("product_id", ids).order("sort", { ascending: true }),
+    sb.from("variants").select("product_id,image_paths").in("product_id", ids),
+  ]);
+  const byP = new Map<string, string>();
+  for (const im of ((imgs as any[]) ?? [])) {
+    if (typeof im.path === "string" && im.path.startsWith("http") && !byP.has(im.product_id)) byP.set(im.product_id, im.path);
+  }
+  for (const v of ((vrows as any[]) ?? [])) {
+    if (byP.has(v.product_id)) continue;
+    const hit = firstHttp(v.image_paths);
+    if (hit) byP.set(v.product_id, hit);
+  }
+  for (const h of hits) if (!h.image) h.image = byP.get(h.id) ?? null;
 }
