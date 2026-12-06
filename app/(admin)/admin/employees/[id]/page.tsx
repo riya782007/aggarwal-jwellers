@@ -26,7 +26,11 @@ function rangeFor(period: string, from?: string, to?: string): { from?: string; 
   return { from: f, label: now.toLocaleDateString("en-IN", { month: "short", year: "numeric" }) };
 }
 
-export default async function EmployeeDetail({ params, searchParams }: { params: { id: string }; searchParams: { period?: string; from?: string; to?: string } }) {
+export default async function EmployeeDetail(
+  props: { params: Promise<{ id: string }>; searchParams: Promise<{ period?: string; from?: string; to?: string }> }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const emp = await getEmployee(params.id);
   if (!emp) notFound();
   const period = searchParams.period ?? "month";

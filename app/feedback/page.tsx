@@ -5,7 +5,8 @@ import { FeedbackForm } from "@/components/site/FeedbackForm";
 
 export const metadata = { title: "Share your feedback — Aggarwal Jewellers" };
 
-export default function FeedbackPage({ searchParams }: { searchParams: { ref?: string } }) {
+export default async function FeedbackPage(props: { searchParams: Promise<{ ref?: string }> }) {
+  const searchParams = await props.searchParams;
   const phone = BUSINESS.whatsapp.slice(-10); // official business WhatsApp
   return (
     <main className="min-h-screen bg-ivory grid place-items-center p-5">

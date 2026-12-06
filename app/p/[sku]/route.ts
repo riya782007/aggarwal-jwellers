@@ -4,7 +4,8 @@ import { supabaseServer } from "@/lib/supabase/server";
 /** Short QR-label link (0050/Q27): /p/AJ1004 or /p/AJ1004-RED → the live product page.
  *  Kept tiny so the sticker QR stays a small, easily-scanned symbol. Variant SKUs resolve
  *  to their parent design; unknown codes land on the shop instead of a 404. */
-export async function GET(req: Request, { params }: { params: { sku: string } }) {
+export async function GET(req: Request, props: { params: Promise<{ sku: string }> }) {
+  const params = await props.params;
   const base = new URL(req.url).origin;
   const sku = decodeURIComponent(params.sku ?? "").trim();
   if (!sku) return NextResponse.redirect(`${base}/shop`);

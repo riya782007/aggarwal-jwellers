@@ -17,7 +17,10 @@ import { CategoryPicker } from "@/components/admin/CategoryPicker";
 export const metadata = { title: "Owner Console · Catalogue" };
 const PAGE_SIZE = 25;
 
-export default async function AdminCatalogue({ searchParams }: { searchParams: { page?: string; q?: string; category?: string; subcategory?: string; status?: string; sort?: string } }) {
+export default async function AdminCatalogue(
+  props: { searchParams: Promise<{ page?: string; q?: string; category?: string; subcategory?: string; status?: string; sort?: string }> }
+) {
+  const searchParams = await props.searchParams;
   const page = parseInt(searchParams.page ?? "1", 10) || 1;
   const q = searchParams.q ?? "";
   const category = searchParams.category ?? "all";

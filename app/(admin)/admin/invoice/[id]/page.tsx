@@ -51,7 +51,11 @@ const PRINT_DARK = [
   "html.aj-app body>*{-webkit-print-color-adjust:economy;print-color-adjust:economy}",
 ].join("");
 
-export default async function Invoice({ params, searchParams }: { params: { id: string }; searchParams?: { save?: string } }) {
+export default async function Invoice(
+  props: { params: Promise<{ id: string }>; searchParams?: Promise<{ save?: string }> }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const data = await getOrder(params.id);
   if (!data) notFound();
   const { order } = data;

@@ -12,7 +12,8 @@ import { Back } from "@/components/site/Back";
 import { FiltersPanel } from "@/components/site/FiltersPanel";
 import { liveOffer } from "@/lib/offers";
 
-export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
+export async function generateMetadata(props: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const params = await props.params;
   const name = params.slug.charAt(0).toUpperCase() + params.slug.slice(1);
   return {
     title: `${name} — Artificial Jewellery`,
@@ -23,7 +24,9 @@ export async function generateMetadata({ params }: { params: { slug: string } })
 
 type SP = { sort?: string; min?: string; max?: string; stock?: string; sub?: string; style?: string; color?: string; disc?: string; rating?: string; label?: string };
 
-export default async function CategoryPage({ params, searchParams }: { params: { slug: string }; searchParams: SP }) {
+export default async function CategoryPage(props: { params: Promise<{ slug: string }>; searchParams: Promise<SP> }) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const sb = supabaseServer();
   const [{ products: allProducts, formula }, allCats, allPromos] = await Promise.all([getStorefront(), getCategories(), getActivePromotions("retail")]);
   // 0049: photo-less products never render on the storefront.

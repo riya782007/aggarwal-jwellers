@@ -5,8 +5,7 @@ const nextConfig = {
     // Allow larger product photos through server actions (images are compressed
     // client-side first, but this is a safety net so uploads never stall).
     serverActions: { bodySizeLimit: "12mb" },
-    // Enable instrumentation.ts (Next 14) — used to force IST server timezone.
-    instrumentationHook: true,
+    // instrumentation.ts (forces the IST server timezone) is on by default since Next 15.
     // LIVE UI: disable Next's client-side Router Cache so navigating back to a page NEVER
     // shows a stale copy. Without this, Next reuses a cached render for ~30s after a change,
     // forcing a manual refresh to see edits (stock, prices, SKUs, orders). 0 = always refetch

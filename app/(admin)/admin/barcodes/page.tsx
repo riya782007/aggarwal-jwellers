@@ -6,7 +6,8 @@ import { restoreArchivedBoxQrsForPosAction } from "@/app/actions/groups";
 
 export const metadata = { title: "Owner Console · QR & Barcode Labels" };
 
-export default async function Barcodes({ searchParams }: { searchParams: { sku?: string; skus?: string } }) {
+export default async function Barcodes(props: { searchParams: Promise<{ sku?: string; skus?: string }> }) {
+  const searchParams = await props.searchParams;
   // Recovery for the old archive-on-print flow, which broke POS scanning of stickers already on
   // physical boxes. Flips them back to active so POS works again. It no longer hides them from
   // this list — that, plus migration 0078's bulk update, is what emptied the page with no way back.

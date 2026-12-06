@@ -3,7 +3,10 @@ import { PasscodeInput } from "@/components/PasscodeInput";
 
 export const metadata = { title: "Owner Login", robots: { index: false } };
 
-export default function Login({ searchParams }: { searchParams: { error?: string; next?: string; idle?: string } }) {
+export default async function Login(
+  props: { searchParams: Promise<{ error?: string; next?: string; idle?: string }> }
+) {
+  const searchParams = await props.searchParams;
   return (
     <main className="min-h-screen grid place-items-center bg-gradient-to-b from-cream to-ivory px-5">
       <div className="w-full max-w-sm">

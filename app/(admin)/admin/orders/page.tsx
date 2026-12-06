@@ -24,7 +24,8 @@ const waLink = (phone?: string | null, msg = "") => {
   return d.length === 10 ? `https://wa.me/91${d}?text=${encodeURIComponent(msg)}` : "";
 };
 
-export default async function WebsiteOrders({ searchParams }: { searchParams: { tab?: string } }) {
+export default async function WebsiteOrders(props: { searchParams: Promise<{ tab?: string }> }) {
+  const searchParams = await props.searchParams;
   const tab = (TABS.find((t) => t.key === searchParams.tab)?.key ?? "new") as (typeof TABS)[number]["key"];
   const rows = await getWebsiteOrders(tab);
   const session = getSession();

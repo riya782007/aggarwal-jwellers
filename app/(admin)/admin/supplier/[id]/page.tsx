@@ -11,7 +11,8 @@ const card = "bg-white rounded-2xl border border-sand p-5 shadow-card";
 const inp = "rounded-xl border border-sand px-3 h-11 text-[15px] bg-white outline-none focus:border-emerald";
 const kpiLabel = "text-[13px] font-medium text-muted";
 
-export default async function SupplierLedger({ params }: { params: { id: string } }) {
+export default async function SupplierLedger(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const data = await getSupplierLedger(params.id);
   if (!data) notFound();
   const { supplier, purchases, payments, totalPurchased, totalQty, opening, totalPaid, balanceOwed } = data as any;

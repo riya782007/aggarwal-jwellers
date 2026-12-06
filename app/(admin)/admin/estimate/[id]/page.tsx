@@ -12,11 +12,13 @@ import { updateEstimateCustomerAction, updateEstimateLineAction, updateEstimateL
 
 // Owner request (Nov 2026): preliminary estimates carry NO shop name, address, phone or email —
 // not on the paper and not in the PDF's file name (the browser names the PDF after this title).
-export function generateMetadata({ params }: { params: { id: string } }) {
+export async function generateMetadata(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   return { title: { absolute: `Estimate EST-${String(params.id).slice(0, 8).toUpperCase()}` } };
 }
 
-export default async function EstimatePrint({ params }: { params: { id: string } }) {
+export default async function EstimatePrint(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const data = await getEstimate(params.id);
   if (!data) notFound();
   const { estimate, items } = data;

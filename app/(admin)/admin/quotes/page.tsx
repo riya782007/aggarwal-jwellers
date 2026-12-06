@@ -11,7 +11,8 @@ const waLink = (phone: string, msg: string) => {
   return d.length === 10 ? `https://wa.me/91${d}?text=${encodeURIComponent(msg)}` : "";
 };
 
-export default async function Quotes({ searchParams }: { searchParams: { tab?: string } }) {
+export default async function Quotes(props: { searchParams: Promise<{ tab?: string }> }) {
+  const searchParams = await props.searchParams;
   const tab = ["new", "quoted", "closed", "all"].includes(searchParams.tab ?? "") ? (searchParams.tab as string) : "new";
   let q = supabaseServer().from("quote_requests").select("*").order("created_at", { ascending: false }).limit(200);
   if (tab !== "all") q = q.eq("status", tab);

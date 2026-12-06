@@ -6,7 +6,7 @@ import { supabaseServer } from "@/lib/supabase/server";
 /** Returns the logged-in wholesale customer, or null. Any wholesale account (self-registered or
  *  owner-approved) counts — ordering is open to account holders; the ₹-minimum is the gate. */
 export async function getWholesaleSession(): Promise<{ id: string; name: string; phone: string } | null> {
-  const id = cookies().get("bd_wholesale")?.value;
+  const id = (await cookies()).get("bd_wholesale")?.value;
   if (!id) return null;
   const { data } = await supabaseServer()
     .from("customers").select("id,name,phone,type").eq("id", id).maybeSingle();
@@ -25,7 +25,7 @@ export async function getWholesaleSession(): Promise<{ id: string; name: string;
  */
 export type WholesaleIdentity = { id: string; name: string; phone: string; gstin: string; address: string };
 export async function getWholesaleIdentity(): Promise<WholesaleIdentity | null> {
-  const id = cookies().get("bd_wholesale")?.value;
+  const id = (await cookies()).get("bd_wholesale")?.value;
   if (!id) return null;
   const { data } = await supabaseServer()
     .from("customers").select("id,name,phone,gstin,address,type").eq("id", id).maybeSingle();
