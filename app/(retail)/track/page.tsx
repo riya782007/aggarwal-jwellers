@@ -19,7 +19,8 @@ function Step({ done, active, icon, title, sub }: { done: boolean; active?: bool
 }
 const dt = (v?: string | null) => (v ? new Date(v).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : undefined);
 
-export default async function TrackOrder({ searchParams }: { searchParams: { code?: string; phone?: string } }) {
+export default async function TrackOrder(props: { searchParams: Promise<{ code?: string; phone?: string }> }) {
+  const searchParams = await props.searchParams;
   const code = (searchParams.code ?? "").trim();
   const phone = (searchParams.phone ?? "").trim();
   const order = code && phone ? await findOrderForTracking(code, phone) : null;

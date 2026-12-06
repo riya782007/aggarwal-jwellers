@@ -10,7 +10,10 @@ import { checkWholesalePass, wholesalePassSecret } from "@/lib/wholesalePass";
 
 export const metadata = { title: "Catalogue — Aggarwal Jewellers" };
 
-export default async function Catalog({ searchParams }: { searchParams: { category?: string; subcategory?: string; style?: string; view?: string; q?: string; skus?: string; wt?: string } }) {
+export default async function Catalog(
+  props: { searchParams: Promise<{ category?: string; subcategory?: string; style?: string; view?: string; q?: string; skus?: string; wt?: string }> }
+) {
+  const searchParams = await props.searchParams;
   const category = searchParams.category ?? "all";
   const subcategory = searchParams.subcategory ?? "all";
   const style = searchParams.style ?? "all";

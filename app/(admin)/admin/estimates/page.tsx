@@ -38,7 +38,10 @@ const STATUS_LABEL: Record<string, string> = {
   open: "Held", converted: "GST billed", cash_billed: "Final estimate", denied: "Denied", expired: "Expired",
 };
 
-export default async function Estimates({ searchParams }: { searchParams: { tab?: string; q?: string; sort?: string } }) {
+export default async function Estimates(
+  props: { searchParams: Promise<{ tab?: string; q?: string; sort?: string }> }
+) {
+  const searchParams = await props.searchParams;
   const sb = supabaseServer();
   const [{ products, formula }, estimates, customers, { data: variants }, scanIndex] = await Promise.all([
     getStorefront({ includeDrafts: true, includeWholesaleOnly: true }),

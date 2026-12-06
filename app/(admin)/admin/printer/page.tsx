@@ -3,7 +3,8 @@ import { PrinterSettings } from "@/components/admin/PrinterSettings";
 
 export const metadata = { title: "Owner Console · Label Printer" };
 
-export default function PrinterPage({ searchParams }: { searchParams: { setup?: string } }) {
+export default async function PrinterPage(props: { searchParams: Promise<{ setup?: string }> }) {
+  const searchParams = await props.searchParams;
   return (
     <main className="p-4 sm:p-6 pb-28 bg-cream/40 min-h-screen">
       <h1 className="font-display text-4xl text-ink mb-1">Label Printer</h1>

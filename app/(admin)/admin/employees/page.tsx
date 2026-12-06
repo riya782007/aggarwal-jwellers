@@ -27,7 +27,10 @@ function rangeFor(period: string, from?: string, to?: string): { from?: string; 
   return { from: from0, label: now.toLocaleDateString("en-IN", { month: "long", year: "numeric" }) };
 }
 
-export default async function EmployeesPage({ searchParams }: { searchParams: { period?: string; from?: string; to?: string; msg?: string } }) {
+export default async function EmployeesPage(
+  props: { searchParams: Promise<{ period?: string; from?: string; to?: string; msg?: string }> }
+) {
+  const searchParams = await props.searchParams;
   const canManage = can(getSession(), "customers.manage");
   const period = searchParams.period ?? "month";
   const range = rangeFor(period, searchParams.from, searchParams.to);

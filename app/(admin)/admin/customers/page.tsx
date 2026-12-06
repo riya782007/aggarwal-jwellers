@@ -11,7 +11,10 @@ export const metadata = { title: "Owner Console · Customers" };
 const PAGE_SIZE = 20;
 const TYPE_STYLE: Record<string, string> = { wholesale: "bg-gold/15 text-gold-dark", retail: "bg-emerald-mist text-emerald-dark" };
 
-export default async function Customers({ searchParams }: { searchParams: { q?: string; type?: string; page?: string; err?: string; msg?: string } }) {
+export default async function Customers(
+  props: { searchParams: Promise<{ q?: string; type?: string; page?: string; err?: string; msg?: string }> }
+) {
+  const searchParams = await props.searchParams;
   const q = searchParams.q ?? "";
   const type = searchParams.type ?? "all";
   const page = Math.max(1, parseInt(searchParams.page ?? "1", 10) || 1);

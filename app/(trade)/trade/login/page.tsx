@@ -12,7 +12,8 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false, nocache: true },
 };
 
-export default async function TradeLogin({ searchParams }: { searchParams: { error?: string } }) {
+export default async function TradeLogin(props: { searchParams: Promise<{ error?: string }> }) {
+  const searchParams = await props.searchParams;
   // Already an approved dealer → straight to the dashboard.
   if (await getWholesaleSession()) redirect("/trade");
 

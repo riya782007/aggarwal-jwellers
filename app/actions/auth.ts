@@ -14,7 +14,7 @@ export async function loginAction(formData: FormData) {
   const code = String(formData.get("passcode") ?? "").trim();
   const next = String(formData.get("next") ?? "/admin/dashboard");
   const dest = next.startsWith("/admin") ? next : "/admin/dashboard";
-  const c = cookies();
+  const c = await cookies();
 
   // 1) Owner passcode → full access.
   if (code === OWNER_PASSCODE()) {
@@ -51,7 +51,7 @@ export async function loginAction(formData: FormData) {
 }
 
 export async function logoutAction() {
-  const c = cookies();
+  const c = await cookies();
   for (const k of ["bd_session", "bd_role", "bd_rolename", "bd_perms", "bd_lang"]) c.set(k, "", { httpOnly: true, path: "/", maxAge: 0 });
   redirect("/login");
 }
@@ -60,7 +60,7 @@ export async function logoutAction() {
  * staff (the role is the user in this passcode model) and on doc_settings for the owner. */
 export async function setLangAction(formData: FormData) {
   const lang = String(formData.get("lang")) === "hi" ? "hi" : "en";
-  const c = cookies();
+  const c = await cookies();
   c.set("bd_lang", lang, COOKIE);
   try {
     const session = c.get("bd_session")?.value;

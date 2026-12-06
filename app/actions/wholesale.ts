@@ -24,12 +24,12 @@ export async function wholesaleLoginAction(formData: FormData) {
     .eq("type", "wholesale").eq("wholesale_approved", true).eq("phone", phone).eq("login_code", code)
     .maybeSingle();
   if (!data) redirect("/trade/login?error=1");
-  cookies().set("bd_wholesale", (data as any).id, COOKIE);
+  (await cookies()).set("bd_wholesale", (data as any).id, COOKIE);
   redirect("/trade");
 }
 
 export async function wholesaleLogoutAction() {
-  cookies().set("bd_wholesale", "", { httpOnly: true, path: "/", maxAge: 0 });
+  (await cookies()).set("bd_wholesale", "", { httpOnly: true, path: "/", maxAge: 0 });
   redirect("/trade/login");
 }
 
@@ -143,7 +143,7 @@ export async function wholesaleRegisterAction(input: {
     if (cErr || !created) return { ok: false, error: "Couldn't create your account — please try again." };
     customerId = (created as any).id;
   }
-  cookies().set("bd_wholesale", customerId, COOKIE);
+  (await cookies()).set("bd_wholesale", customerId, COOKIE);
   return { ok: true };
 }
 
@@ -158,7 +158,7 @@ export async function wholesalePasswordLoginAction(phoneRaw: string, password: s
   const ok = c && (verifyPassword(password, c.password_hash) || ((c.login_code ?? "").toUpperCase() === password.trim().toUpperCase() && !!c.login_code));
   if (!ok) return { ok: false, error: "Wrong phone or password." };
   if (c.type !== "wholesale") await sb.from("customers").update({ type: "wholesale" }).eq("id", c.id);
-  cookies().set("bd_wholesale", c.id, COOKIE);
+  (await cookies()).set("bd_wholesale", c.id, COOKIE);
   return { ok: true };
 }
 

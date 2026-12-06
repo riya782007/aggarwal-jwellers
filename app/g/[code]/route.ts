@@ -5,7 +5,8 @@ import { escapeIlikeExact } from "@/lib/scan";
 
 /** Box-sticker URL (`/g/GRP-AB12CD` or `/g/BOX:AJDH1931:12`). HID scanners dump this into POS;
  *  a phone camera opening the link should still land on the piece, not a 404. */
-export async function GET(req: Request, { params }: { params: { code: string } }) {
+export async function GET(req: Request, props: { params: Promise<{ code: string }> }) {
+  const params = await props.params;
   const base = new URL(req.url).origin;
   const parsed = parseGroupScan(params.code);
   const code = parsed?.code ?? decodeURIComponent(params.code ?? "").trim().toUpperCase();

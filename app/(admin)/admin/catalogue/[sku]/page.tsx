@@ -39,7 +39,11 @@ function timeAgo(iso: string) {
   return `${d}d ago`;
 }
 
-export default async function ProductPage({ params, searchParams }: { params: { sku: string }; searchParams: { tab?: string } }) {
+export default async function ProductPage(
+  props: { params: Promise<{ sku: string }>; searchParams: Promise<{ tab?: string }> }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   if (!(await requirePerm("catalog.edit"))) redirect("/admin/dashboard?denied=editing+products");
 
   const [p, categories, formula] = await Promise.all([

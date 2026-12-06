@@ -9,7 +9,8 @@ import { OrderTimeline } from "@/components/site/OrderTimeline";
 
 export const metadata = { title: "Track Your Order", robots: { index: false } };
 
-export default async function Account({ searchParams }: { searchParams: { order?: string } }) {
+export default async function Account(props: { searchParams: Promise<{ order?: string }> }) {
+  const searchParams = await props.searchParams;
   const id = searchParams.order?.trim();
   const data = id ? await getOrder(id) : null;
 

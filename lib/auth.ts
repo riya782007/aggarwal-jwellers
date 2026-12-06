@@ -1,5 +1,5 @@
 import "server-only";
-import { cookies } from "next/headers";
+import { cookies, type UnsafeUnwrappedCookies } from "next/headers";
 import { createHash } from "crypto";
 import { supabaseServer } from "@/lib/supabase/server";
 
@@ -29,7 +29,7 @@ export type Session = {
 
 /** Read the current session from cookies (set at login). Synchronous, no DB. */
 export function getSession(): Session {
-  const c = cookies();
+  const c = (cookies() as unknown as UnsafeUnwrappedCookies);
   const s = c.get("bd_session")?.value;
   const isOwner = s === OWNER_TOKEN();
   const authed = isOwner || s === STAFF_TOKEN();
@@ -46,7 +46,7 @@ export function getSession(): Session {
 /** Console language for this request — set at login from the role / owner preference,
  *  switchable any time via the sidebar toggle (setLangAction). */
 export function getLang(): "en" | "hi" {
-  return cookies().get("bd_lang")?.value === "hi" ? "hi" : "en";
+  return (cookies() as unknown as UnsafeUnwrappedCookies).get("bd_lang")?.value === "hi" ? "hi" : "en";
 }
 
 /** Does this session grant `perm`? Owner always true; undefined perm = open to all signed-in. */
@@ -62,7 +62,7 @@ export function can(session: Session, perm?: string): boolean {
  * and on sensitive pages. (getSession's cookie copy is fine only for hiding UI.)
  */
 export async function authoritativePerms(): Promise<string[] | "*"> {
-  const c = cookies();
+  const c = await cookies();
   const session = c.get("bd_session")?.value;
   if (session === OWNER_TOKEN()) return "*";
   if (session !== STAFF_TOKEN()) return []; // not authenticated as staff

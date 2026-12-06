@@ -14,16 +14,18 @@ import { Back } from "@/components/site/Back";
 import { Reveal } from "@/components/site/Reveal";
 import { ProductCard } from "@/components/site/ProductCard";
 
-type Params = { params: { category: string; sku: string } };
+type Params = { params: Promise<{ category: string; sku: string }> };
 
-export async function generateMetadata({ params }: Params): Promise<Metadata> {
+export async function generateMetadata(props: Params): Promise<Metadata> {
+  const params = await props.params;
   const p = await getProductBySku(params.sku);
   if (!p) return { title: "Product not found" };
   const c = resolveProductContent({ name: p.name, sku: p.sku, categoryName: p.category?.name, colors: p.variants?.map((v) => v.color ?? "").filter(Boolean), generated_content: p.generated_content });
   return { title: c.seo.metaTitle, description: c.seo.metaDescription, keywords: c.seo.keywords, openGraph: { title: c.seo.metaTitle, description: c.seo.metaDescription } };
 }
 
-export default async function ProductPage({ params }: Params) {
+export default async function ProductPage(props: Params) {
+  const params = await props.params;
   const [p, formula] = await Promise.all([getProductBySku(params.sku), getPricingFormula()]);
   if (!p) notFound();
   // Reviews + recommendations are secondary — a failure in either must NEVER take down the
@@ -64,7 +66,7 @@ export default async function ProductPage({ params }: Params) {
   }
   const waText = `Please place an order for ${p.name} (SKU:${p.sku})`;
   const waHrefUrl = waBiz(waText);
-  
+
 
   const jsonLd = {
     "@context": "https://schema.org", "@type": "Product", name: p.name, sku: p.sku, category: catName,
