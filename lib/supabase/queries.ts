@@ -240,13 +240,25 @@ export async function getCatalogProducts(opts: { category?: string; subcategory?
     const { data: cat } = await sb.from("categories").select("id").eq("slug", opts.category).maybeSingle();
     catId = (cat as any)?.id ?? null;
   }
-  let subIds: string[] | null = null;
+  // Sub-category filter (fixed Dec 2026 — owner: "select Necklace, then its sub-category, and it
+  // doesn't filter"). Two faults: (1) the slug was looked up WITHOUT its category, so a sub-category
+  // name used under two categories matched 2 rows → maybeSingle() failed → NO filter at all;
+  // (2) only product_subcategory_map counted, so products whose own subcategory_id is set were
+  // missed. Now: slug scoped to the category, and a product matches through its own subcategory_id
+  // OR the map — the same rule as Admin → Catalogue's sub-category filter.
+  let subFilter: string | null = null;
   if (opts.subcategory && opts.subcategory !== "all") {
-    const { data: sub } = await sb.from("subcategories").select("id").eq("slug", opts.subcategory).maybeSingle();
-    if (sub) {
-      const { data: maps } = await sb.from("product_subcategory_map").select("product_id").eq("subcategory_id", (sub as any).id);
-      subIds = ((maps as any[]) ?? []).map((m) => m.product_id);
-      if (subIds.length === 0) subIds = ["00000000-0000-0000-0000-000000000000"];
+    let sq = sb.from("subcategories").select("id").eq("slug", opts.subcategory);
+    if (catId) sq = sq.eq("category_id", catId);
+    const { data: subRows } = await sq.limit(50);
+    const subIdList = ((subRows as any[]) ?? []).map((r) => r.id as string);
+    if (subIdList.length) {
+      const { data: maps } = await sb.from("product_subcategory_map").select("product_id").in("subcategory_id", subIdList);
+      const linked = [...new Set(((maps as any[]) ?? []).map((m) => m.product_id).filter(Boolean))];
+      const own = subIdList.length === 1 ? `subcategory_id.eq.${subIdList[0]}` : `subcategory_id.in.(${subIdList.join(",")})`;
+      subFilter = linked.length ? `${own},id.in.(${linked.join(",")})` : own;
+    } else {
+      subFilter = "id.eq.00000000-0000-0000-0000-000000000000"; // unknown sub-category → nothing
     }
   }
   // Style filter (2nd dimension). Resilient: if the styles table isn't there yet, skip silently.
@@ -263,7 +275,7 @@ export async function getCatalogProducts(opts: { category?: string; subcategory?
     if (!opts.includeWholesaleOnly) q = q.eq("wholesale_only", false); // retail hides wholesale-only
     if (opts.excludeRetailOnly) q = q.eq("retail_only", false);        // wholesale hides retail-only
     if (catId) q = q.eq("category_id", catId);
-    if (subIds) q = q.in("id", subIds);
+    if (subFilter) q = q.or(subFilter);
     if (styleId) q = q.eq("style_id", styleId);
     if (opts.skus && opts.skus.length) q = q.in("sku", opts.skus.map((s) => s.trim().toUpperCase()).filter(Boolean));
     if (opts.q && opts.q.trim()) { const esc = opts.q.trim().replace(/[%,()]/g, " "); q = q.or(`name.ilike.%${esc}%,sku.ilike.%${esc}%`); }
