@@ -13,11 +13,25 @@ import { getSession, can } from "@/lib/auth";
 import { CatalogueRow } from "@/components/admin/CatalogueRow";
 import { CatalogueSearch } from "@/components/admin/CatalogueSearch";
 import { CategoryPicker } from "@/components/admin/CategoryPicker";
+import { CatalogueFilterMemory } from "@/components/admin/CatalogueFilterMemory";
+import { CATALOGUE_FILTER_COOKIE, cleanCatalogueFilters } from "@/lib/catalogueFilters";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 
 export const metadata = { title: "Owner Console · Catalogue" };
 const PAGE_SIZE = 25;
 
-export default async function AdminCatalogue({ searchParams }: { searchParams: { page?: string; q?: string; category?: string; subcategory?: string; status?: string; sort?: string } }) {
+export default async function AdminCatalogue({ searchParams }: { searchParams: { page?: string; q?: string; category?: string; subcategory?: string; status?: string; sort?: string; clear?: string } }) {
+  // Keep filters while staff edit products (owner request, Dec 2026): opened with no filters → restore
+  // the last ones from this device; "Clear" (?clear=1) forgets them.
+  const cleared = searchParams.clear === "1";
+  const activeFilters = cleanCatalogueFilters(searchParams as any);
+  // Only a BARE /admin/catalogue (e.g. "← Catalogue" from a product) restores; a submitted
+  // search with everything set to "All" is a deliberate reset and is respected.
+  if (!cleared && Object.keys(searchParams ?? {}).length === 0) {
+    const saved = cleanCatalogueFilters(decodeURIComponent(cookies().get(CATALOGUE_FILTER_COOKIE)?.value ?? ""));
+    if (saved) redirect(`/admin/catalogue?${saved}`);
+  }
   const page = parseInt(searchParams.page ?? "1", 10) || 1;
   const q = searchParams.q ?? "";
   const category = searchParams.category ?? "all";
@@ -54,6 +68,7 @@ export default async function AdminCatalogue({ searchParams }: { searchParams: {
 
   return (
     <main className="p-4 sm:p-6 bg-cream/40 min-h-screen">
+      <CatalogueFilterMemory filters={activeFilters} cleared={cleared} />
       <div className="flex flex-wrap items-center justify-between gap-3 mb-2">
         <div>
           <h1 className="font-display text-4xl text-ink">Catalogue</h1>
@@ -88,7 +103,7 @@ export default async function AdminCatalogue({ searchParams }: { searchParams: {
           <option value="sku">SKU A–Z</option>
         </select>
         <button type="submit" className="px-4 py-2 rounded-xl bg-ink text-white text-sm">Search</button>
-        {(q || category !== "all" || status !== "all") && <Link href="/admin/catalogue" className="px-3 py-2 text-sm text-muted hover:text-ink self-center">Clear</Link>}
+        {activeFilters && <Link href="/admin/catalogue?clear=1" className="px-3 py-2 text-sm text-muted hover:text-ink self-center">Clear</Link>}
       </form>
 
       <p className="text-xs text-muted mb-2">Tip: start typing a name or partial SKU for a live list. Click <b>View stock</b> on any row for colour-wise quantities.</p>
