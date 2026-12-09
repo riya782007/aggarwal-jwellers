@@ -109,7 +109,7 @@ export function CatalogueSearch({
     if (category && category !== "all" && subcategory && subcategory !== "all") params.set("subcategory", subcategory);
     if (status && status !== "all") params.set("status", status);
     const qs = params.toString();
-    router.push(`/admin/catalogue${qs ? `?${qs}` : ""}`);
+    router.push(`/admin/catalogue${qs ? `?${qs}` : "?clear=1"}`); // empty search = deliberate reset
   }
 
   function goHit(h: Hit) {

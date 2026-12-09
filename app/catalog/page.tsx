@@ -28,9 +28,10 @@ export default async function Catalog({ searchParams }: { searchParams: { catego
   const view: "retail" | "wholesale" = searchParams.view === "wholesale" && (canSeeWholesale || hasPass) ? "wholesale" : "retail";
   const passQ = view === "wholesale" && hasPass && searchParams.wt ? `&wt=${encodeURIComponent(searchParams.wt)}` : "";
 
+  const viewOpts = { includeWholesaleOnly: view === "wholesale", excludeRetailOnly: view === "wholesale", includeWholesalePricing: view === "wholesale" };
   const [tree, fetched, suggestions] = await Promise.all([
     getCategoryTree(),
-    getCatalogProducts({ category, subcategory, style, q, skus: skus.length ? skus : undefined, includeWholesaleOnly: view === "wholesale", excludeRetailOnly: view === "wholesale", includeWholesalePricing: view === "wholesale" }),
+    getCatalogProducts({ category, subcategory, style, q, skus: skus.length ? skus : undefined, ...viewOpts }),
     getCatalogSuggestions().catch(() => ({ products: [], categories: [], colours: [] })),
   ]);
   // Never dead-end a shared sub-category link: if nothing is tagged there yet,
@@ -38,7 +39,8 @@ export default async function Catalog({ searchParams }: { searchParams: { catego
   let products = fetched;
   let subFellBack = false;
   if (products.length === 0 && subcategory !== "all" && skus.length === 0) {
-    products = await getCatalogProducts({ category, q });
+    // Keep the view's prices/visibility (this fallback used to drop them → retail rates on a wholesale link).
+    products = await getCatalogProducts({ category, q, ...viewOpts });
     subFellBack = products.length > 0;
   }
 
